@@ -1,0 +1,32 @@
+:root {
+  --bg: #0f1216; --card: #171b21; --line: #2a303a; --edge: #3a424e; --ink: #e9ecf1; --mute: #a3abb8;
+  --accent: #7fd1b9; --accent-ink: #08241c; --accent-bg: #16302a;
+  --amber: #e8c36a; --amber-bg: #33290f; --rust: #f0a57a; --rust-bg: #3a2115; --green: #8bd3a4; --green-bg: #163124;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+/* The scene sits on its own fixed layer so long pages scroll over it. */
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: url('/background.svg') right bottom / cover no-repeat; }
+body { margin: 0; color: var(--ink); font: 15px/1.5 'Inter Variable', system-ui, sans-serif; }
+h1 { margin: 0; font-size: 28px; line-height: 1.25; }
+h2 { margin: 0; font-size: 17px; }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 10px 20px; }
+button:disabled { cursor: default; background: var(--line); border-color: var(--line); color: var(--mute); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+textarea, select, input { background: var(--bg); border: 1px solid var(--edge); border-radius: 9px; padding: 10px 12px; width: 100%; }
+a { color: var(--accent); }
+.page { max-width: 760px; margin: 0 auto; padding: 44px 24px; display: flex; flex-direction: column; gap: 16px; }
+.card { background: rgb(23 27 33 / 0.88); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.mute { color: var(--mute); }
+.small { font-size: 13px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.chip { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--line); color: var(--mute); }
+.chip.good { background: var(--green-bg); color: var(--green); }
+.chip.busy { background: var(--accent-bg); color: var(--accent); }
+.chip.warn { background: var(--amber-bg); color: var(--amber); }
+.chip.bad { background: var(--rust-bg); color: var(--rust); }
+.error { color: var(--rust); font-size: 13px; }

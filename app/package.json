@@ -1,0 +1,26 @@
+{
+  "name": "advisory-panel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "vite build && tsx server/index.ts",
+    "build": "vite build",
+    "server": "tsx server/index.ts",
+    "check": "tsc --noEmit -p tsconfig.json && svelte-check --tsconfig ./tsconfig.json",
+    "test": "node test/pipeline.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.1.0",
+    "@hono/node-server": "^2.2.0",
+    "hono": "^4.6.0",
+    "tsx": "^4.19.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "@types/node": "^20.17.0",
+    "svelte": "^5.16.0",
+    "svelte-check": "^4.1.0",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0"
+  }
+}

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<meta name="claude:search" content="A planning report on a business idea, assessed by three AI-simulated advisors. It shows a recommendation, side-by-side scores, next steps, where the advisors differ and the research behind it.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* layout: memo column; decision first, three advisors side by side, then detail */
+:root{--bg:#f4f6f6;--card:#fff;--ink:#17252b;--mute:#5b6b72;--line:#d5dee0;--accent:#0d5c63;--good:#1f7a45;--mid:#8a6100;--bad:#a8322a;--display:"Source Serif 4",Georgia,serif;--body:"IBM Plex Sans",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1719;--card:#172226;--ink:#e4ecee;--mute:#9aabb1;--line:#2c3b41;--accent:#6fc3c9;--good:#6fce93;--mid:#dcae52;--bad:#f08a80}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1719;--card:#172226;--ink:#e4ecee;--mute:#9aabb1;--line:#2c3b41;--accent:#6fc3c9;--good:#6fce93;--mid:#dcae52;--bad:#f08a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
+main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}
+h1,h2,h3{font-family:var(--display);line-height:1.2;text-wrap:balance;margin:0 0 8px}
+h1{font-size:32px}h2{font-size:22px;margin:40px 0 14px;border-bottom:2px solid var(--accent);padding-bottom:6px}h3{font-size:18px}
+h4{margin:16px 0 4px;font-size:13px;color:var(--mute)}
+p,ul,ol{margin:0 0 10px}ul,ol{padding-left:20px}
+a{color:var(--accent)}
+.mute{color:var(--mute)}
+.cite{font-size:12px;color:var(--mute);margin-left:4px}.cite>*{margin-right:6px}
+.sim{border-left:4px solid var(--mid);background:var(--card);padding:10px 14px;margin:0 0 24px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;min-width:0}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.pill{display:inline-block;border:1.5px solid currentColor;border-radius:999px;padding:2px 10px;font-weight:600;font-size:13px}
+.invest{color:var(--good)}.mvp{color:var(--accent)}.rework{color:var(--mid)}.pass{color:var(--bad)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:13px}
+.bar{height:5px;border-radius:3px;background:var(--line);margin-top:4px}
+.bar i{display:block;height:100%;border-radius:3px;background:currentColor}
+.stack>.card{margin-bottom:16px}
+.gauge{display:block;width:150px;max-width:100%;margin:4px auto 8px}
+.gauge circle{fill:none;stroke-width:11;stroke-linecap:round}
+.gauge .track{stroke:var(--line)}.gauge .value{stroke:currentColor}
+.gauge text{fill:var(--ink);font:700 34px var(--display);text-anchor:middle;dominant-baseline:central}
+.center{text-align:center}
+details>summary{cursor:pointer;color:var(--accent);font-weight:600;padding:6px 0}
+summary:focus-visible{outline:2px solid var(--accent)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script type="application/json" id="data">__REPORT_DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent);
+const CATS=[['problem','Problem'],['market','Market'],['model','Business model'],['moat','Moat'],['gtm','Go-to-market'],['execution','Execution']];
+const CLS={'Ready to build':'invest','Test first':'mvp','Rework first':'rework','Not advised':'pass'};
+function h(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  for(const k in attrs||{})e.setAttribute(k,attrs[k]);
+  for(const c of kids.flat(Infinity))if(c!==null&&c!==undefined&&c!==false)e.append(c.nodeType?c:String(c));
+  return e;
+}
+const svg=(tag,attrs)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;};
+// 270-degree arc with the gap at the bottom: starts bottom left, runs over the top
+function gauge(score,verdict){
+  const R=52,C=2*Math.PI*R,ARC=C*0.75;
+  const g=svg('svg',{viewBox:'0 0 128 120',class:'gauge '+(CLS[verdict]||''),role:'img','aria-label':'Score '+score.toFixed(1)+' out of 10, '+verdict});
+  const arc=(cls,len)=>svg('circle',{class:cls,cx:64,cy:64,r:R,'stroke-dasharray':len+' '+C,transform:'rotate(135 64 64)'});
+  const text=svg('text',{x:64,y:64});text.textContent=score.toFixed(1);
+  g.append(arc('track',ARC),arc('value',ARC*score/10),text);
+  return g;
+}
+// turns [S004, judgment] tags in an advisor's text into source links and small labels
+function cite(text,who){
+  const found=(D.cited||{})[who]||{};
+  return String(text||'').split(/\[((?:S\d{3}|research|profile|judgment)(?:\s*,\s*(?:S\d{3}|research|profile|judgment))*)\]/).map((part,i)=>{
+    if(i%2===0)return part;
+    return h('span',{class:'cite'},part.split(/\s*,\s*/).map(tag=>{
+      const s=found[tag];
+      if(s&&/^https?:\/\//.test(s.url))return h('a',{href:s.url,title:s.title},tag);
+      return h('span',s?{title:s.title}:{},tag==='judgment'?'own judgment':tag);
+    }));
+  });
+}
+const app=document.getElementById('app');
+const add=(...n)=>app.append(...n.flat(Infinity).filter(Boolean));
+const pill=v=>h('span',{class:'pill '+(CLS[v]||'')},v);
+const list=(title,items,tag='ul',who)=>items&&items.length?[title?h('h4',null,title):null,h(tag,null,items.map(i=>h('li',null,who?cite(i,who):i)))]:null;
+const tone=s=>s>=8?'invest':s>=6?'mvp':s>=4?'rework':'pass';
+const link=(url,label)=>/^https?:\/\//.test(url||'')?h('a',{href:url},label||url):h('span',null,label||url||'');
+const table=(head,rows)=>h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,head.map(c=>h('th',null,c)))),h('tbody',null,rows.map(r=>h('tr',null,r.map(c=>h('td',null,c)))))));
+
+add(h('h1',null,D.name),h('p',{class:'mute'},D.one_liner),
+  h('p',{class:'mute'},D.date+' · '+D.mode),
+  h('div',{class:'sim'},'AI simulation. The advisors named here have not seen this idea, and nothing below is their actual opinion, words or investment interest.'));
+
+add(h('div',{class:'card'},h('h3',null,'Panel recommendation'),pill(D.decision.verdict),h('p',{style:'margin-top:10px'},D.decision.basis),
+  D.decision.dissent?[h('h4',null,'Where views differ'),h('p',null,D.decision.dissent)]:null));
+
+const X=D.challenge;
+if(X&&X.case)add(h('h2',null,'The case against the consensus'),h('div',{class:'card'},h('h3',null,X.advisor+' (simulated), asked to dissent'),
+  h('p',{class:'mute'},'All three advisors said '+X.consensus+'. This stress test does not change the recommendation. The advisor’s own belief in it: '+X.conviction+'.'),
+  h('p',null,cite(X.case,X.advisor)),list(null,X.points,'ul',X.advisor),h('h4',null,'What would prove it right'),h('p',null,cite(X.would_prove_it,X.advisor))));
+
+add(h('h2',null,'Summary'),D.summary.map(p=>h('p',null,p)));
+
+add(h('h2',null,'Side by side'),h('div',{class:'three'},D.advisors.map(a=>h('div',{class:'card'},
+  h('h3',{class:'center'},a.name+' (simulated)'),gauge(a.overall,a.verdict),h('p',{class:'center'},pill(a.verdict)),
+  h('p',{class:'mute center'},'Confidence: '+a.confidence+(a.overall_reviewed!==a.overall_before||a.verdict_reviewed!==a.verdict_before?' · before cross-review: '+a.overall_before.toFixed(1)+', '+a.verdict_before:'')+(a.overall!==a.overall_reviewed||a.verdict!==a.verdict_reviewed?' · before follow-ups: '+a.overall_reviewed.toFixed(1)+', '+a.verdict_reviewed:'')),
+  h('p',null,cite(a.assessment,a.name))))));
+add(h('h4',null,'Current scores out of 10 (weight in that advisor’s overall)'),
+  table(['Category',...D.advisors.map(a=>a.name)],CATS.map(([k,label])=>[label,...D.advisors.map(a=>{
+    const s=a.scores[k];
+    return h('div',{class:tone(s.score)},h('strong',null,s.score+(s.before!==s.score?' (was '+s.before+')':'')),h('span',{class:'mute'},' · '+a.weights[k]+'%'),h('div',{class:'bar'},h('i',{style:'width:'+s.score*10+'%'})));
+  })])));
+
+add(h('h2',null,'What to do next'),list(null,D.action_plan,'ol'));
+
+add(h('h2',null,'Each advisor’s case'),h('div',{class:'stack'},D.advisors.map(a=>h('div',{class:'card'},
+  h('h3',null,a.name+' (simulated)'),h('p',null,cite(a.assessment,a.name)),
+  h('details',null,h('summary',null,'Show more'),
+    list('Strengths',a.likes,'ul',a.name),list('Concerns',a.worries,'ul',a.name),list('Deal-breakers',a.deal_breakers,'ul',a.name),list('Suggested changes',a.changes,'ol',a.name),list('What would change this view',a.would_change_verdict,'ul',a.name),
+    h('h4',null,'First step to test'),h('p',null,cite(a.first_step,a.name)),
+    a.track_record&&a.track_record.length?[h('h4',null,'Relevant track record'),h('ul',null,a.track_record.map(r=>h('li',null,r.text+' ',link(r.url,r.source))))]:null,
+    h('h4',null,'Score reasoning'),h('ul',null,CATS.map(([k,l])=>{const s=a.scores[k];return h('li',null,h('strong',null,l+': '),cite(s.why,a.name),s.changed_because?h('div',{class:'mute'},'Revised from '+s.before+' to '+s.reviewed+': ',cite(s.changed_because,a.name)):null);})),
+    (D.cited||{})[a.name]?[h('h4',null,'Sources cited'),h('ul',null,Object.entries(D.cited[a.name]).sort().map(([id,s])=>h('li',null,id+' · ',link(s.url,s.title))))]:null)))));
+
+const STANCE={'Agrees':'invest','Partly agrees':'rework','Disputes':'pass'};
+add(h('h2',null,'How the advisors see each other’s points'),h('div',{class:'stack'},D.cross_review.map(c=>h('div',{class:'card'},h('h3',null,c.topic),
+  h('p',null,h('strong',null,c.raised_by+' raised: '),c.point),
+  c.responses.map(r=>h('p',null,h('span',{class:'pill '+(STANCE[r.stance]||'')},r.stance),' ',h('strong',null,r.advisor+': '),cite(r.comment,r.advisor))),
+  h('p',null,h('strong',null,'For you: '),c.takeaway)))));
+
+if(D.advisors.some(a=>a.solutions&&a.solutions.length))add(h('h2',null,'Suggested solutions'),h('div',{class:'stack'},D.advisors.filter(a=>a.solutions&&a.solutions.length).map(a=>h('div',{class:'card'},h('h3',null,a.name+' (simulated)'),
+  a.solutions.map(s=>[h('p',null,h('strong',null,'Concern: '),s.concern),h('p',null,h('strong',null,'Try: '),cite(s.solution,a.name),h('div',{class:'mute'},'Based on: ',cite(s.based_on,a.name)))])))));
+
+if(D.qa&&D.qa.length)add(h('h2',null,'Your answers'),D.qa.map(q=>h('div',null,h('p',null,h('strong',null,q.asker+': '),q.question),h('p',null,q.answer||'Skipped'))));
+
+const F=D.followups||[];
+if(F.length)add(h('h2',null,'Follow-ups'),h('div',{class:'stack'},F.map(u=>h('div',{class:'card'},
+  h('h3',null,'Follow-up '+u.number),h('p',{class:'mute'},u.date),h('p',null,h('strong',null,'You asked: '),u.asked),
+  u.findings&&u.findings.length?[h('h4',null,'What the research found'),table(['Finding','Status','Source'],u.findings.map(f=>[f.finding,f.status,link(f.url,f.source)]))]:null,
+  list('Could not find out',u.not_found),
+  u.responses.map(r=>[h('h4',null,r.advisor+' (simulated)'),h('p',null,cite(r.answer,r.advisor)),
+    r.verdict_to!==r.verdict_from?h('p',null,'Verdict: ',pill(r.verdict_from),' to ',pill(r.verdict_to)):null,
+    r.revisions&&r.revisions.length?h('ul',null,r.revisions.map(v=>h('li',null,h('strong',null,(CATS.find(c=>c[0]===v.category)||[0,v.category])[1]+' '+v.from+' to '+v.to+': '),cite(v.why,r.advisor)))):h('p',{class:'mute'},'No change to scores.'),
+    list(null,r.solutions,'ul',r.advisor),
+    r.still_open&&r.still_open.length?h('p',{class:'mute'},'Still open: '+r.still_open.join('; ')):null]),
+  list('What to do now',u.takeaways,'ol')))));
+const R=D.research;
+add(h('h2',null,'What the research found'),list(null,R.key_findings),
+  h('h4',null,'Your claims, checked'),table(['Claim','Finding','Status','Source'],R.claims.map(c=>[c.claim,c.finding,c.status,link(c.url,c.source)])),
+  h('h4',null,'Competitors and alternatives'),table(['Name','What they offer','Price','Source'],R.competitors.map(c=>[c.name,c.offer,c.price,link(c.url,c.source)])),
+  list('Assumptions the panel worked from',D.assumptions),list('Could not find out',R.unknowns),
+  h('h4',null,'Sources'),h('ul',null,R.sources.map(s=>h('li',null,link(s.url,s.title)))));
+</script>
+</body>
+</html>
